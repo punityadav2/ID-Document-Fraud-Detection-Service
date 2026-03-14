@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ID Document Fraud Detection</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #06beb6 0%, #48b1f3 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .upload-area {
+            border: 3px dashed #06beb6;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            border-color: #48b1f3;
+            background: #e0f7fa;
+        }
+        
+        .upload-area.dragover {
+            border-color: #48b1f3;
+            background: #b2ebf2;
+            transform: scale(1.02);
+        }
+        
+        .upload-area svg {
+            width: 50px;
+            height: 50px;
+            color: #06beb6;
+            margin-bottom: 15px;
+        }
+        
+        .upload-area p {
+            color: #666;
+            margin: 10px 0;
+        }
+        
+        .upload-area .hint {
+            font-size: 0.9em;
+            color: #999;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #06beb6 0%, #48b1f3 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: transform 0.2s ease;
+            margin-top: 15px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+        
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .file-info h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #667eea;
+        }
+        
+        .info-value {
+            color: #333;
+        }
+        
+        .quality-meter {
+            margin-top: 15px;
+        }
+        
+        .quality-bar {
+            height: 20px;
+            background: #ddd;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .quality-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #06beb6 0%, #48b1f3 100%);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .quality-label {
+            font-size: 0.9em;
+            color: #666;
+            font-weight: 600;
+        }
+        
+        .quality-good {
+            color: #28a745;
+        }
+        
+        .quality-poor {
+            color: #dc3545;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .results-section.show {
+            display: block;
+        }
+        
+        .result-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-top: 20px;
+        }
+        
+        .risk-gauge {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .risk-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 1.2em;
+        }
+        
+        .risk-low {
+            background: linear-gradient(135deg, #06beb6 0%, #10b981 100%);
+        }
+        
+        .risk-medium {
+            background: linear-gradient(135deg, #48b1f3 0%, #f59e0b 100%);
+        }
+        
+        .risk-high {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+        }
+        
+        .risk-score {
+            font-size: 2.5em;
+            margin-bottom: 5px;
+        }
+        
+        .risk-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .findings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        .findings-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .findings-table td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .severity-low {
+            color: #28a745;
+            font-weight: 600;
+        }
+        
+        .severity-medium {
+            color: #ffc107;
+            font-weight: 600;
+        }
+        
+        .severity-high {
+            color: #dc3545;
+            font-weight: 600;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+        }
+        
+        .loading-message {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            padding: 20px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 ID Document Fraud Detection</h1>
+            <p>Upload and analyze ID documents for forgery risk assessment</p>
+        </header>
+        
+        <div class="main-content">
+            <!-- Upload Panel -->
+            <div class="card">
+                <h2>Upload Document</h2>
+                
+                <div class="upload-area" id="uploadArea">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <p><strong>Click to upload or drag and drop</strong></p>
+                    <p class="hint">Supported: JPG, PNG, BMP, GIF, WebP (Max 10MB)</p>
+                </div>
+                
+                <input type="file" id="fileInput" accept="image/*">
+                
+                <div id="uploadStatus" class="status"></div>
+                <div id="fileInfo" class="file-info"></div>
+            </div>
+            
+            <!-- Analysis Panel -->
+            <div class="card">
+                <h2>Analysis Results</h2>
+                
+                <div id="analysisStatus" class="status"></div>
+                <div id="analysisContent" class="loading-message">
+                    <p>Upload a document to begin analysis</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Detailed Results Section -->
+        <div id="resultsSection" class="results-section">
+            <div class="result-card">
+                <h2>Detailed Fraud Detection Report</h2>
+                
+                <div id="riskGauge" class="risk-gauge"></div>
+                
+                <h3 style="margin-top: 30px; color: #333;">Analysis Findings</h3>
+                <table id="findingsTable" class="findings-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Finding</th>
+                            <th>Severity</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="findingsBody">
+                    </tbody>
+                </table>
+                
+                <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <h3 style="color: #333; margin-bottom: 10px;">Summary Assessment</h3>
+                    <p id="summaryText" style="color: #666; line-height: 1.6;"></p>
+                </div>
+                
+                <div class="action-buttons">
+                    <button onclick="location.reload()">Analyze Another Document</button>
+                    <button class="btn-secondary" onclick="exportResults()">Export Report (Coming Soon)</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>ID Document Fraud Detection Service | Using Free AI & Computer Vision Tools</p>
+        </div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const fileInfo = document.getElementById('fileInfo');
+        const analysisStatus = document.getElementById('analysisStatus');
+        const analysisContent = document.getElementById('analysisContent');
+        const resultsSection = document.getElementById('resultsSection');
+        
+        let currentFilePath = null;
+        
+        // Upload area click handler
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                uploadFile();
+            }
+        });
+        
+        // File input change handler
+        fileInput.addEventListener('change', uploadFile);
+        
+        // Upload file function
+        function uploadFile() {
+            const file = fileInput.files[0];
+            if (!file) return;
+            
+            // Show loading
+            uploadStatus.className = 'status info';
+            uploadStatus.textContent = '📤 Uploading...';
+            fileInfo.innerHTML = '';
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentFilePath = data.file_path;
+                    
+                    // Show success
+                    uploadStatus.className = 'status success';
+                    uploadStatus.innerHTML = '✅ File uploaded successfully!';
+                    
+                    // Show file info
+                    fileInfo.classList.add('show');
+                    fileInfo.innerHTML = `
+                        <h3>File Information</h3>
+                        <div class="info-row">
+                            <span class="info-label">Filename:</span>
+                            <span class="info-value">${data.file.name}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Size:</span>
+                            <span class="info-value">${data.file.size_mb} MB</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Dimensions:</span>
+                            <span class="info-value">${data.file.dimensions}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Format:</span>
+                            <span class="info-value">${data.file.format}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Quality:</span>
+                            <span class="info-value quality-${data.quality.quality_level}">${data.quality.quality_level.toUpperCase()}</span>
+                        </div>
+                        <div class="quality-meter">
+                            <div class="quality-label">Image Quality Metrics</div>
+                            <div style="padding: 10px 0; font-size: 0.9em; color: #666;">
+                                <div>• Brightness: ${data.quality.brightness}</div>
+                                <div>• Contrast: ${data.quality.contrast}</div>
+                                <div>• Sharpness: ${data.quality.sharpness}</div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    // Enable analysis
+                    analyzeDocument();
+                } else {
+                    uploadStatus.className = 'status error';
+                    uploadStatus.textContent = '❌ ' + data.message;
+                }
+            })
+            .catch(error => {
+                uploadStatus.className = 'status error';
+                uploadStatus.textContent = '❌ Upload failed: ' + error.message;
+                console.error('Error:', error);
+            });
+        }
+        
+        // Analyze document function
+        function analyzeDocument() {
+            if (!currentFilePath) return;
+            
+            analysisStatus.className = 'status info';
+            analysisStatus.innerHTML = '<div class="spinner"></div><p>Analyzing document...</p>';
+            analysisContent.innerHTML = '<p class="loading-message">🔄 Processing image and running fraud detection...</p>';
+            
+            setTimeout(() => {
+                fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ file_path: currentFilePath })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'pending') {
+                        analysisStatus.className = 'status info';
+                        analysisStatus.textContent = '⏳ Analysis modules loading...';
+                        analysisContent.innerHTML = '<p class="loading-message">Analysis infrastructure being built. Check back soon!</p>';
+                    } else if (data.status === 'success') {
+                        displayResults(data);
+                    } else {
+                        analysisStatus.className = 'status error';
+                        analysisStatus.textContent = '❌ ' + data.message;
+                    }
+                })
+                .catch(error => {
+                    analysisStatus.className = 'status error';
+                    analysisStatus.textContent = '❌ Analysis failed: ' + error.message;
+                    console.error('Error:', error);
+                });
+            }, 1500);
+        }
+        
+        // Display results function
+        function displayResults(data) {
+            resultsSection.classList.add('show');
+            analysisStatus.className = 'status success';
+            analysisStatus.textContent = '✅ Analysis complete!';
+            
+            // Display risk gauge
+            const riskGauge = document.getElementById('riskGauge');
+            const riskClass = `risk-${data.risk_level}`;
+            riskGauge.innerHTML = `
+                <div class="risk-circle ${riskClass}">
+                    <div class="risk-score">${data.risk_score}%</div>
+                    <div class="risk-label">${data.risk_level.toUpperCase()} RISK</div>
+                </div>
+            `;
+            
+            // Display findings
+            const findingsBody = document.getElementById('findingsBody');
+            if (data.findings && data.findings.length > 0) {
+                findingsBody.innerHTML = data.findings.map(finding => `
+                    <tr>
+                        <td><strong>${finding.category}</strong></td>
+                        <td>${finding.signal}</td>
+                        <td><span class="severity-${finding.severity}">${finding.severity.toUpperCase()}</span></td>
+                        <td>${finding.reasoning}</td>
+                    </tr>
+                `).join('');
+            }
+            
+            // Display summary
+            document.getElementById('summaryText').textContent = data.summary || 'Analysis complete.';
+        }
+        
+        function exportResults() {
+            alert('Export functionality coming soon!');
+        }
+    </script>
+</body>
+</html>
